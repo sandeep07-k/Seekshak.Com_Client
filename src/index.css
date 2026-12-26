@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Brand palette matched directly to the Seekshak logo:
+   Primary: Violet-Indigo (#635BFF) → Electric Sky Blue (#3579F6 → #0EA5E9)
+   Accent:  Sun Gold / Warm Amber (#FBBF24 → #F59E0B) */
+:root {
+  --brand-50: 239 244 255;
+  --brand-100: 221 232 255;
+  --brand-200: 190 211 255;
+  --brand-300: 146 180 254;
+  --brand-400: 96 142 250;
+  --brand-500: 66 116 246;
+  --brand-600: 53 102 235;
+  --brand-700: 58 79 214;
+  --brand-800: 52 58 171;
+  --brand-900: 36 39 114;
+
+  --accent-50: 255 247 237;
+  --accent-100: 255 237 213;
+  --accent-500: 255 122 0;
+  --accent-600: 234 88 12;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B5BFF] via-[#3579F6] to-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5722] via-[#FF8F00] to-[#FFC107] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-accent-500/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600;
+  }
+}
