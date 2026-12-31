@@ -32,7 +32,14 @@ export const CreatePostPage = () => {
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) =>
+    setForm((f) => {
+      // If user manually edits Area / City / State, clear stale GPS coords so the server resolves the edited address
+      if (['area', 'city', 'state'].includes(k)) {
+        return { ...f, [k]: v, latitude: '', longitude: '', ...(k === 'area' ? { sublocality: '' } : {}) };
+      }
+      return { ...f, [k]: v };
+    });
 
   const reverseGeocodeViaServer = async (lat, lon) => {
     const res = await api.reverseGeocode(lat, lon);
