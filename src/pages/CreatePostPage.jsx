@@ -26,21 +26,80 @@ export const CreatePostPage = () => {
     longitude: '',
   });
   const [error, setError] = useState('');
+  const [locNotice, setLocNotice] = useState('');
+  const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const detectLocation = () => {
-    if (!navigator.geolocation) return;
+  const reverseGeocodeViaServer = async (lat, lon) => {
+    const res = await api.reverseGeocode(lat, lon);
+    const addr = res?.address || {};
+    setForm((f) => ({
+      ...f,
+      area: addr.area || f.area,
+      city: addr.city || f.city,
+      state: addr.state || f.state,
+      country: addr.country || f.country,
+    }));
+    return addr;
+  };
+
+  const detectLocation = async () => {
+    setError('');
+    setLocNotice('');
+    setLocating(true);
+
+    if (!window.isSecureContext) {
+      setError('Browser GPS requires HTTPS or http://localhost. Please enter your area and city manually.');
+      setLocating(false);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by this browser. Please enter your area and city manually.');
+      setLocating(false);
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const accuracy = Math.round(pos.coords.accuracy || 0);
         setForm((f) => ({
           ...f,
-          latitude: pos.coords.latitude.toFixed(6),
-          longitude: pos.coords.longitude.toFixed(6),
+          latitude: lat.toFixed(6),
+          longitude: lon.toFixed(6),
         }));
+        try {
+          await reverseGeocodeViaServer(lat, lon);
+          if (accuracy > 500) {
+            setLocNotice('Location detected (approximate). Please check your Area / Locality.');
+          } else {
+            setLocNotice('Location detected! Please verify your area and city.');
+          }
+        } catch {
+          setLocNotice('Location detected. Please enter your area and city.');
+        } finally {
+          setLocating(false);
+        }
       },
-      () => setError('Could not access GPS location. You can enter your city & area manually.')
+      (geoErr) => {
+        if (geoErr.code === 1) {
+          setError(
+            'Location permission is blocked in your browser. Allow Location in the address bar, or enter your area and city manually.'
+          );
+        } else if (geoErr.code === 3) {
+          setError('GPS request timed out. Please try again or enter your area and city manually.');
+        } else {
+          setError(
+            'Your device/browser could not provide an accurate GPS fix. Please enter your area and city manually.'
+          );
+        }
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
@@ -201,12 +260,18 @@ export const CreatePostPage = () => {
             />
           </div>
 
-          <div className="sm:col-span-2 mt-2 flex items-center justify-between border-t border-slate-100 pt-5">
+          <div className="sm:col-span-2 mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5">
             <h2 className="text-sm font-bold text-slate-900">Location Details</h2>
-            <button type="button" onClick={detectLocation} className="btn-secondary px-3 py-1.5 text-xs">
-              <LocateFixed className="h-3.5 w-3.5" /> Use GPS
+            <button type="button" disabled={locating} onClick={detectLocation} className="btn-secondary px-3 py-1.5 text-xs">
+              <LocateFixed className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
+              {locating ? 'Detecting...' : 'Use GPS'}
             </button>
           </div>
+          {locNotice && (
+            <div className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-700">
+              {locNotice}
+            </div>
+          )}
           <div>
             <label className="label">Area / Locality</label>
             <input className="input-field" placeholder="e.g. Boring Road" value={form.area} onChange={(e) => set('area', e.target.value)} />
@@ -218,16 +283,6 @@ export const CreatePostPage = () => {
           <div>
             <label className="label">State</label>
             <input className="input-field" placeholder="e.g. Bihar" value={form.state} onChange={(e) => set('state', e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="label">Lat (opt)</label>
-              <input className="input-field" placeholder="25.61" value={form.latitude} onChange={(e) => set('latitude', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Lon (opt)</label>
-              <input className="input-field" placeholder="85.11" value={form.longitude} onChange={(e) => set('longitude', e.target.value)} />
-            </div>
           </div>
 
           <div className="sm:col-span-2">

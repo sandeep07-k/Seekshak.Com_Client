@@ -91,7 +91,11 @@ export const api = {
   saveTutorReview: (userId, payload) =>
     apiRequest(`/api/user/tutors/${userId}/reviews`, { method: 'POST', body: payload }),
 
-  // Location
+  // Location (Mappls proxy on backend + save/nearby)
+  locationStatus: () => apiRequest('/api/location/status'),
+  locationSearch: (params) => apiRequest(`/api/location/search${buildQuery(params)}`),
+  reverseGeocode: (lat, lon) => apiRequest(`/api/location/reverse-geocode${buildQuery({ lat, lon })}`),
+  resolveEloc: (eloc) => apiRequest(`/api/location/eloc${buildQuery({ eloc })}`),
   updateLocation: (payload) => apiRequest('/api/location/update', { method: 'POST', body: payload }),
   nearbyTutors: (params) => apiRequest(`/api/location/nearby${buildQuery(params)}`),
 
