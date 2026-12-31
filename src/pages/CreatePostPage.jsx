@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LocateFixed } from 'lucide-react';
 import { api } from '../api/client';
+import { getBestGpsPosition } from '../utils/geolocation';
 
 export const CreatePostPage = () => {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export const CreatePostPage = () => {
     gender: 'any',
     qualification: '',
     specialReq: '',
+    sublocality: '',
     area: '',
     city: '',
     state: '',
@@ -37,6 +39,7 @@ export const CreatePostPage = () => {
     const addr = res?.address || {};
     setForm((f) => ({
       ...f,
+      sublocality: addr.sublocality || f.sublocality,
       area: addr.area || f.area,
       city: addr.city || f.city,
       state: addr.state || f.state,
@@ -50,57 +53,31 @@ export const CreatePostPage = () => {
     setLocNotice('');
     setLocating(true);
 
-    if (!window.isSecureContext) {
-      setError('Browser GPS requires HTTPS or http://localhost. Please enter your area and city manually.');
-      setLocating(false);
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      setError('Geolocation is not supported by this browser. Please enter your area and city manually.');
-      setLocating(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        const accuracy = Math.round(pos.coords.accuracy || 0);
-        setForm((f) => ({
-          ...f,
-          latitude: lat.toFixed(6),
-          longitude: lon.toFixed(6),
-        }));
-        try {
-          await reverseGeocodeViaServer(lat, lon);
-          if (accuracy > 500) {
-            setLocNotice('Location detected (approximate). Please check your Area / Locality.');
-          } else {
-            setLocNotice('Location detected! Please verify your area and city.');
-          }
-        } catch {
-          setLocNotice('Location detected. Please enter your area and city.');
-        } finally {
-          setLocating(false);
-        }
-      },
-      (geoErr) => {
-        if (geoErr.code === 1) {
-          setError(
-            'Location permission is blocked in your browser. Allow Location in the address bar, or enter your area and city manually.'
-          );
-        } else if (geoErr.code === 3) {
-          setError('GPS request timed out. Please try again or enter your area and city manually.');
+    try {
+      const pos = await getBestGpsPosition({ targetAccuracyMeters: 30, timeoutMs: 8000 });
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const accuracy = Math.round(pos.coords.accuracy || 0);
+      setForm((f) => ({
+        ...f,
+        latitude: lat.toFixed(6),
+        longitude: lon.toFixed(6),
+      }));
+      try {
+        await reverseGeocodeViaServer(lat, lon);
+        if (accuracy > 500) {
+          setLocNotice('Location detected (approximate). Please check your Area / Locality.');
         } else {
-          setError(
-            'Your device/browser could not provide an accurate GPS fix. Please enter your area and city manually.'
-          );
+          setLocNotice('Location detected! Please verify your area and city.');
         }
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
+      } catch {
+        setLocNotice('Location detected. Please enter your area and city.');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLocating(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -122,6 +99,7 @@ export const CreatePostPage = () => {
         gender: form.gender,
         qualification: form.qualification,
         specialReq: form.specialReq,
+        sublocality: form.sublocality,
         area: form.area,
         city: form.city,
         state: form.state,

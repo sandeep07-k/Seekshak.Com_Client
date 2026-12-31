@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, LocateFixed, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { LoadingSpinner } from '../components/Feedback';
+import { getBestGpsPosition } from '../utils/geolocation';
 
 const toList = (str) =>
   String(str || '')
@@ -19,6 +20,7 @@ export const ProfilePage = () => {
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [locating, setLocating] = useState(false);
 
   // Password change
   const [currentPassword, setCurrentPassword] = useState('');
@@ -33,6 +35,7 @@ export const ProfilePage = () => {
         name: u.name || '',
         email: u.email || '',
         phone: u.phone || '',
+        sublocality: u.sublocality || '',
         area: u.area || '',
         city: u.city || '',
         state: u.state || '',
@@ -72,6 +75,7 @@ export const ProfilePage = () => {
         name: form.name,
         email: form.email,
         phone: form.phone,
+        sublocality: form.sublocality,
         area: form.area,
         city: form.city,
         state: form.state,
@@ -111,6 +115,45 @@ export const ProfilePage = () => {
       setError(err.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDetectLocation = async () => {
+    setLocating(true);
+    setError('');
+    setFeedback('');
+    try {
+      const pos = await getBestGpsPosition({ targetAccuracyMeters: 30, timeoutMs: 8000 });
+      const res = await api.updateLocation({
+        latitude: Number(pos.coords.latitude.toFixed(6)),
+        longitude: Number(pos.coords.longitude.toFixed(6)),
+      });
+      const loc = res.location || {};
+      setForm((f) => ({
+        ...f,
+        sublocality: loc.sublocality || f.sublocality,
+        area: loc.area || f.area,
+        city: loc.city || f.city,
+        state: loc.state || f.state,
+      }));
+      setUser((u) => ({
+        ...u,
+        sublocality: loc.sublocality || u.sublocality,
+        area: loc.area || u.area,
+        city: loc.city || u.city,
+        state: loc.state || u.state,
+        approxArea: loc.approxArea || u.approxArea,
+      }));
+      const accuracy = Math.round(pos.coords.accuracy || 0);
+      setFeedback(
+        accuracy > 500
+          ? 'Location updated (approximate). Please check your Area / Locality.'
+          : 'Location updated successfully!'
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLocating(false);
     }
   };
 
@@ -209,6 +252,13 @@ export const ProfilePage = () => {
         <div>
           <label className="label">Phone (kept private)</label>
           <input className="input-field" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+        </div>
+        <div className="sm:col-span-2 mt-2 flex items-center justify-between border-t border-slate-100 pt-4">
+          <span className="text-sm font-bold text-slate-900">Location</span>
+          <button type="button" disabled={locating} onClick={handleDetectLocation} className="btn-secondary px-3 py-1.5 text-xs">
+            <LocateFixed className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
+            {locating ? 'Detecting...' : 'Use GPS'}
+          </button>
         </div>
         <div>
           <label className="label">Area / Locality</label>
