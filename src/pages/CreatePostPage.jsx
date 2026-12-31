@@ -14,7 +14,7 @@ export const CreatePostPage = () => {
     feeAmount: '',
     feeType: 'monthly',
     modeOfClass: 'offline',
-    classSchedule: '5 days/week',
+    classSchedule: '6 days/week',
     classTiming: '',
     gender: 'any',
     qualification: '',
